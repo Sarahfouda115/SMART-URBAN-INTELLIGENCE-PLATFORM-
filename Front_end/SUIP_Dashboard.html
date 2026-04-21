@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUIP — Smart Urban Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0B0F1A;--surface:#111827;--surface2:#1A2236;--surface3:#1F2D45;--border:#1F2D45;--border2:#2A3F5F;--text:#E8EDF5;--muted:#6B7A99;--faint:#2D3A52;--blue:#3B82F6;--blue-dim:rgba(59,130,246,0.15);--cyan:#06B6D4;--cyan-dim:rgba(6,182,212,0.12);--teal:#0D9488;--green:#10B981;--green-dim:rgba(16,185,129,0.12);--yellow:#F59E0B;--yellow-dim:rgba(245,158,11,0.12);--orange:#F97316;--orange-dim:rgba(249,115,22,0.12);--red:#EF4444;--red-dim:rgba(239,68,68,0.15);--purple:#8B5CF6;--font:'Space Grotesk',sans-serif;--mono:'JetBrains Mono',monospace;--r:10px;--r-lg:16px}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* LOGIN */
+#login-page{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:var(--bg);background-image:linear-gradient(rgba(59,130,246,.03)1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,.03)1px,transparent 1px);background-size:40px 40px}
+#login-page.hidden{display:none}
+.login-card{width:420px;background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:40px;box-shadow:0 0 80px rgba(59,130,246,.08),0 24px 60px rgba(0,0,0,.5);animation:slideUp .4s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.login-logo{text-align:center;margin-bottom:28px}
+.login-logo-icon{width:60px;height:60px;border-radius:14px;margin:0 auto 10px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 0 30px rgba(59,130,246,.3)}
+.login-title{font-size:22px;font-weight:700;letter-spacing:-.5px}
+.login-sub{font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:.5px}
+.demo-cards{display:flex;gap:6px;margin-bottom:20px}
+.demo-card{flex:1;padding:8px 5px;border-radius:8px;cursor:pointer;border:1px solid var(--border);background:var(--surface2);text-align:center;transition:all .15s}
+.demo-card:hover{border-color:var(--border2)}
+.demo-card.active{border-color:var(--blue);background:var(--blue-dim)}
+.dc-role{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.dc-role.admin{color:var(--red)}.dc-role.operator{color:var(--yellow)}.dc-role.citizen{color:var(--green)}
+.dc-info{font-size:9px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+.form-group{margin-bottom:14px}
+.form-label{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px;display:block}
+.form-input{width:100%;padding:11px 13px;border-radius:var(--r);background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:13px;transition:border-color .15s,box-shadow .15s;outline:none}
+.form-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-dim)}
+.login-error{padding:9px 13px;border-radius:var(--r);background:var(--red-dim);border:1px solid rgba(239,68,68,.3);color:var(--red);font-size:12px;margin-bottom:12px;display:none}
+.login-error.show{display:block}
+.btn-login{width:100%;padding:12px;border-radius:var(--r);border:none;background:var(--blue);color:white;font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;box-shadow:0 4px 20px rgba(59,130,246,.3)}
+.btn-login:hover:not(:disabled){background:#2563eb;transform:translateY(-1px)}
+.btn-login:disabled{opacity:.6;cursor:not-allowed;transform:none}
+
+/* APP */
+#app{display:none}
+#app.visible{display:flex;min-height:100vh}
+
+/* SIDEBAR */
+.sidebar{position:fixed;left:0;top:0;width:240px;height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100}
+.sb-header{padding:18px;border-bottom:1px solid var(--border)}
+.logo-row{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.logo-icon{width:32px;height:32px;border-radius:7px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:16px}
+.logo-name{font-size:16px;font-weight:700;letter-spacing:-.3px}
+.logo-ver{font-size:9px;color:var(--muted)}
+.user-pill{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:7px 9px}
+.user-av{width:26px;height:26px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.user-nm{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-role{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;font-family:var(--mono)}
+.role-admin{color:var(--red)}.role-operator{color:var(--yellow)}.role-citizen{color:var(--green)}
+.api-st{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:7px}
+.st-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.st-dot.online{background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s infinite}
+.st-dot.offline{background:var(--red)}.st-dot.loading{background:var(--yellow);animation:pulse .8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.nav-sec{padding:13px 16px 4px;font-size:9px;font-weight:600;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 16px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);border-left:2px solid transparent;transition:all .12s}
+.nav-item:hover{color:var(--text);background:var(--surface2)}
+.nav-item.active{color:var(--blue);background:var(--blue-dim);border-left-color:var(--blue)}
+.nav-item.locked{opacity:.3;cursor:not-allowed;pointer-events:none}
+.nav-ico{font-size:14px;width:16px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;padding:2px 5px;border-radius:9px;font-size:9px;font-weight:700;font-family:var(--mono)}
+.nb-crit{background:var(--red-dim);color:var(--red)}.nb-warn{background:var(--yellow-dim);color:var(--yellow)}
+.lock-ico{margin-left:auto;font-size:10px;opacity:.5}
+.sb-footer{margin-top:auto;padding:13px 16px;border-top:1px solid var(--border)}
+.data-st{font-size:10px;color:var(--muted);font-family:var(--mono);line-height:1.9}
+.btn-logout{width:100%;margin-top:9px;padding:7px;border-radius:var(--r);border:none;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-family:var(--font);font-size:12px;cursor:pointer;transition:all .12s}
+.btn-logout:hover{background:var(--red-dim);color:var(--red);border-color:var(--red)}
+
+/* MAIN */
+.main{margin-left:240px;flex:1;min-height:100vh}
+.topbar{position:sticky;top:0;z-index:50;height:54px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;background:rgba(11,15,26,.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.tb-left h1{font-size:14px;font-weight:600}
+.tb-left p{font-size:10px;color:var(--muted)}
+.tb-right{display:flex;gap:7px;align-items:center}
+.btn{padding:6px 12px;border-radius:7px;border:none;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all .12s}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{color:var(--text);border-color:var(--border2)}
+.page{display:none;padding:22px}
+.page.active{display:block}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:18px}
+.kpi-grid.c3{grid-template-columns:repeat(3,1fr)}.kpi-grid.c2{grid-template-columns:repeat(2,1fr)}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;position:relative;overflow:hidden;transition:transform .15s}
+.kpi:hover{transform:translateY(-2px)}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi.blue::before{background:var(--blue)}.kpi.cyan::before{background:var(--cyan)}.kpi.green::before{background:var(--green)}.kpi.yellow::before{background:var(--yellow)}.kpi.orange::before{background:var(--orange)}.kpi.red::before{background:var(--red)}.kpi.teal::before{background:var(--teal)}
+.kpi-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:9px}
+.kpi-lbl{font-size:9px;font-weight:600;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.kpi-ico{font-size:18px;opacity:.7}
+.kpi-val{font-size:28px;font-weight:700;font-family:var(--mono);letter-spacing:-1px;line-height:1}
+.kpi-val.blue{color:var(--blue)}.kpi-val.cyan{color:var(--cyan)}.kpi-val.green{color:var(--green)}.kpi-val.yellow{color:var(--yellow)}.kpi-val.orange{color:var(--orange)}.kpi-val.red{color:var(--red)}.kpi-val.teal{color:var(--teal)}
+.kpi-sub{font-size:10px;color:var(--muted);margin-top:3px}
+.kpi-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:18px;font-size:9px;font-weight:700;margin-top:6px;font-family:var(--mono)}
+.bk-ok{background:var(--green-dim);color:var(--green);border:1px solid rgba(16,185,129,.3)}
+.bk-warn{background:var(--yellow-dim);color:var(--yellow);border:1px solid rgba(245,158,11,.3)}
+.bk-crit{background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+
+/* CHARTS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:13px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;margin-bottom:13px}
+.g1{margin-bottom:13px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px}
+.card-hd{margin-bottom:12px}
+.card-title{font-size:12px;font-weight:600;margin-bottom:2px}
+.card-sub{font-size:10px;color:var(--muted)}
+.cw{position:relative;height:190px}
+.cw.tall{height:240px}
+
+/* ALERTS */
+.al-list{display:flex;flex-direction:column;gap:9px;margin-bottom:18px}
+.al-item{display:flex;gap:13px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 17px}
+.al-item.CRITICAL{border-left:3px solid var(--red);box-shadow:0 0 18px var(--red-dim)}
+.al-item.WARNING{border-left:3px solid var(--yellow)}
+.al-ico{width:36px;height:36px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:17px}
+.al-ico.CRITICAL{background:rgba(239,68,68,.1)}.al-ico.WARNING{background:rgba(245,158,11,.1)}
+.al-body{flex:1}
+.al-row{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+.al-lvl{font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;font-family:var(--mono)}
+.al-lvl.CRITICAL{background:rgba(239,68,68,.2);color:var(--red)}.al-lvl.WARNING{background:rgba(245,158,11,.2);color:var(--yellow)}
+.al-domain{font-size:12px;font-weight:600}
+.al-metric{font-size:11px;color:var(--muted)}
+.al-rec{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.5}
+.al-num{text-align:right;flex-shrink:0}
+.al-val{font-size:24px;font-weight:700;font-family:var(--mono)}
+.al-val.CRITICAL{color:var(--red)}.al-val.WARNING{color:var(--yellow)}
+.al-thr{font-size:9px;color:var(--muted)}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto}
+table.dt{width:100%;border-collapse:collapse;font-size:12px}
+table.dt th{background:var(--surface2);color:var(--muted);padding:8px 11px;text-align:left;font-size:9px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid var(--border)}
+table.dt td{padding:8px 11px;border-bottom:1px solid var(--faint)}
+table.dt tr:hover td{background:var(--surface2)}
+table.dt tr:last-child td{border-bottom:none}
+.zp{padding:2px 7px;border-radius:9px;font-size:9px;font-weight:600;font-family:var(--mono)}
+.z-commercial{background:var(--blue-dim);color:var(--blue)}.z-residential{background:rgba(139,92,246,.15);color:var(--purple)}.z-industrial{background:var(--yellow-dim);color:var(--yellow)}
+.lp{padding:2px 6px;border-radius:4px;font-size:9px;font-weight:700;font-family:var(--mono)}
+.lp-CRITICAL{background:rgba(239,68,68,.2);color:var(--red)}.lp-WARNING{background:rgba(245,158,11,.2);color:var(--yellow)}.lp-NORMAL{background:var(--green-dim);color:var(--green)}
+
+/* TOAST */
+#toast{position:fixed;bottom:22px;right:22px;z-index:9999;padding:11px 16px;border-radius:9px;background:var(--surface);border:1px solid var(--border2);font-size:12px;box-shadow:0 8px 32px rgba(0,0,0,.4);transform:translateY(80px);opacity:0;transition:all .25s;pointer-events:none}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.ok{border-color:var(--green);color:var(--green)}#toast.err{border-color:var(--red);color:var(--red)}#toast.info{border-color:var(--blue);color:var(--blue)}
+
+@media(max-width:1200px){.kpi-grid{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">🏙️</div>
+      <div class="login-title">SUIP</div>
+      <div class="login-sub">SMART URBAN INTELLIGENCE PLATFORM</div>
+    </div>
+    <div class="demo-cards">
+      <div class="demo-card" onclick="fillDemo('admin',this)"><div class="dc-role admin">🔴 Admin</div><div class="dc-info">Full access</div></div>
+      <div class="demo-card" onclick="fillDemo('operator',this)"><div class="dc-role operator">🟡 Operator</div><div class="dc-info">Operations</div></div>
+      <div class="demo-card" onclick="fillDemo('citizen',this)"><div class="dc-role citizen">🟢 Citizen</div><div class="dc-info">Public view</div></div>
+    </div>
+    <div class="login-error" id="login-error"></div>
+    <div class="form-group">
+      <label class="form-label">Email Address</label>
+      <input class="form-input" id="inp-email" type="email" placeholder="you@example.com" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="inp-pw" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn-login" id="btn-login" onclick="doLogin()">Sign In →</button>
+    <div style="text-align:center;margin-top:14px;font-size:10px;color:var(--muted)">Click a role card to autofill demo credentials</div>
+  </div>
+</div>
+
+<div id="app">
+  <nav class="sidebar">
+    <div class="sb-header">
+      <div class="logo-row"><div class="logo-icon">🏙️</div><div><div class="logo-name">SUIP</div><div class="logo-ver">v2.0 — Urban Intelligence</div></div></div>
+      <div class="user-pill">
+        <div class="user-av" id="sb-av">?</div>
+        <div style="flex:1;overflow:hidden"><div class="user-nm" id="sb-nm">—</div><div class="user-role" id="sb-role"></div></div>
+      </div>
+      <div class="api-st"><div class="st-dot loading" id="api-dot"></div><span id="api-lbl">Connecting...</span></div>
+    </div>
+    <div id="nav-body"></div>
+    <div class="sb-footer">
+      <div class="data-st"><div>📊 Records: 438,050</div><div>📡 Sensors: 50 active</div><div>🗓️ Year: 2024 (Full)</div></div>
+      <button class="btn-logout" onclick="doLogout()">⏻ Sign Out</button>
+    </div>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="tb-left"><h1 id="pg-title">Dashboard</h1><p id="pg-sub"></p></div>
+      <div class="tb-right">
+        <span id="tb-role" style="font-size:10px;font-family:var(--mono);color:var(--muted)"></span>
+        <button class="btn btn-ghost" onclick="refreshData()">↺ Refresh</button>
+      </div>
+    </header>
+
+    <div class="page active" id="page-dashboard">
+      <div class="kpi-grid" id="kpi-db"></div>
+      <div class="g2">
+        <div class="card"><div class="card-hd"><div class="card-title">🚗 Traffic — Hourly Congestion</div><div class="card-sub">Rush hours 07–09 & 16–19 highlighted red</div></div><div class="cw tall"><canvas id="c-db-t"></canvas></div></div>
+        <div class="card"><div class="card-hd"><div class="card-title">💨 Air Quality — Hourly AQI</div><div class="card-sub">Average AQI per hour of day</div></div><div class="cw tall"><canvas id="c-db-a"></canvas></div></div>
+      </div>
+      <div class="g2">
+        <div class="card"><div class="card-hd"><div class="card-title">⚡ Energy Demand Curve</div><div class="card-sub">kWh/hr — Night-time peak visible</div></div><div class="cw"><canvas id="c-db-e"></canvas></div></div>
+        <div class="card"><div class="card-hd"><div class="card-title">📋 Complaint Status</div><div class="card-sub">5,000 citizen complaints breakdown</div></div><div class="cw"><canvas id="c-db-c"></canvas></div></div>
+      </div>
+    </div>
+
+    <div class="page" id="page-traffic">
+      <div class="kpi-grid" id="kpi-traffic"></div>
+      <div class="g1 card"><div class="card-hd"><div class="card-title">24-Hour Congestion Profile</div><div class="card-sub">Rush hours marked in red</div></div><div class="cw tall"><canvas id="c-t-h"></canvas></div></div>
+      <div class="g3">
+        <div class="card"><div class="card-hd"><div class="card-title">Monthly Trend</div></div><div class="cw"><canvas id="c-t-m"></canvas></div></div>
+        <div class="card"><div class="card-hd"><div class="card-title">Zone Type</div></div><div class="cw"><canvas id="c-t-z"></canvas></div></div>
+        <div class="card"><div class="card-hd"><div class="card-title">Rush vs Normal</div></div><div class="cw"><canvas id="c-t-r"></canvas></div></div>
+      </div>
+      <div class="card"><div class="card-hd"><div class="card-title">Top 10 Most Congested Zones</div></div><div class="tbl-wrap"><table class="dt" id="tbl-t"></table></div></div>
+    </div>
+
+    <div class="page" id="page-air">
+      <div class="kpi-grid" id="kpi-air"></div>
+      <div class="g2">
+        <div class="card"><div class="card-hd"><div class="card-title">AQI Category Distribution</div></div><div class="cw"><canvas id="c-a-cat"></canvas></div></div>
+        <div class="card"><div class="card-hd"><div class="card-title">Hourly AQI Pattern</div></div><div class="cw"><canvas id="c-a-h"></canvas></div></div>
+      </div>
+      <div class="g3">
+        <div class="card"><div class="card-hd"><div class="card-title">Monthly AQI</div></div><div class="cw"><canvas id="c-a-m"></canvas></div></div>
+        <div class="card"><div class="card-hd"><div class="card-title">Zone Type AQI</div></div><div class="cw"><canvas id="c-a-z"></canvas></div></div>
+        <div class="card"><div class="card-hd"><div class="card-title">Season AQI</div></div><div class="cw"><canvas id="c-a-s"></canvas></div></div>
+      </div>
+      <div class="card"><div class="card-hd"><div class="card-title">Top 10 Most Polluted Zones</div></div><div class="tbl-wrap"><table class="dt" id="tbl-a"></table></div></div>
+    </div>
+
+    <div class="page" id="page-energy">
+      <div class="kpi-grid" id="kpi-energy"></div>
+      <div class="g1 card"><div class="card-hd"><div class="card-title">24-Hour Energy Demand Curve</div><div class="card-sub">Peak hours (18:00–06:00) in orange</div></div><div class="cw tall"><canvas id="c-e-h"></canvas></div></div>
+      <div class="g3">
+        <div class="card"><div class="card-hd"><div class="card-title">Monthly Consumption</div></div><div class="cw"><canvas id="c-e-m"></canvas></div></div>
+        <div class="card"><div class="card-hd"><div class="card-title">Zone Consumption</div></div><div class="cw"><canvas id="c-e-z"></canvas></div></div>
+        <div class="card"><div class="card-hd"><div class="card-title">Season Consumption</div></div><div class="cw"><canvas id="c-e-s"></canvas></div></div>
+      </div>
+    </div>
+
+    <div class="page" id="page-complaints">
+      <div class="kpi-grid" id="kpi-complaints"></div>
+      <div class="g2">
+        <div class="card"><div class="card-hd"><div class="card-title">Status Distribution</div></div><div class="cw"><canvas id="c-c-s"></canvas></div></div>
+        <div class="card"><div class="card-hd"><div class="card-title">Complaint Types</div></div><div class="cw"><canvas id="c-c-t"></canvas></div></div>
+      </div>
+      <div class="card"><div class="card-hd"><div class="card-title">Top 10 Affected Locations</div></div><div class="tbl-wrap"><table class="dt" id="tbl-c"></table></div></div>
+    </div>
+
+    <div class="page" id="page-predictions">
+      <div class="g1 card"><div class="card-hd"><div class="card-title">🔮 24-Hour Traffic Forecast</div><div class="card-sub">Linear Regression + Hourly Profile Model</div></div><div class="cw tall"><canvas id="c-p-t"></canvas></div></div>
+      <div class="g2">
+        <div class="card"><div class="card-hd"><div class="card-title">AQI Trend Projection</div></div><div class="cw"><canvas id="c-p-a"></canvas></div></div>
+        <div class="card"><div class="card-hd"><div class="card-title">Energy Demand Forecast</div></div><div class="cw"><canvas id="c-p-e"></canvas></div></div>
+      </div>
+      <div class="card"><div class="card-hd"><div class="card-title">Traffic Forecast — Hour by Hour</div></div><div class="tbl-wrap"><table class="dt" id="tbl-p"></table></div></div>
+    </div>
+
+    <div class="page" id="page-alerts">
+      <div class="al-list" id="al-list"></div>
+    </div>
+
+    <div class="page" id="page-users">
+      <div class="kpi-grid c3" id="kpi-users"></div>
+      <div class="card"><div class="card-hd"><div class="card-title">User Management</div><div class="card-sub">1,000 registered users — 3 roles</div></div><div class="tbl-wrap"><table class="dt" id="tbl-u"></table></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API='http://localhost:5000/api';
+Chart.defaults.color='#6B7A99';Chart.defaults.borderColor='#1F2D45';
+Chart.defaults.font.family="'JetBrains Mono',monospace";Chart.defaults.font.size=10;
+Chart.defaults.plugins.legend.labels.boxWidth=8;Chart.defaults.plugins.legend.labels.padding=9;
+const CC={};
+function mkC(id,cfg){if(CC[id])CC[id].destroy();const el=document.getElementById(id);if(!el)return;CC[id]=new Chart(el,cfg)}
+const P={blue:'#3B82F6',cyan:'#06B6D4',teal:'#0D9488',green:'#10B981',yellow:'#F59E0B',orange:'#F97316',red:'#EF4444',purple:'#8B5CF6',muted:'#6B7A99',dblue:'rgba(59,130,246,.15)',dcyan:'rgba(6,182,212,.12)',dgreen:'rgba(16,185,129,.12)',dyellow:'rgba(245,158,11,.12)',dorange:'rgba(249,115,22,.12)',dred:'rgba(239,68,68,.15)'};
+
+function lineC(id,labels,ds,ex={}){mkC(id,{type:'line',data:{labels,datasets:ds.map(d=>({tension:.4,pointRadius:3,pointHoverRadius:5,borderWidth:2,fill:true,...d}))},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:ds.length>1}},scales:{x:{grid:{color:'#1F2D45'},ticks:{maxTicksLimit:12}},y:{grid:{color:'#1F2D45'}}},...ex}})}
+function barC(id,labels,data,color,lbl=''){mkC(id,{type:'bar',data:{labels,datasets:[{data,backgroundColor:color,borderRadius:4,borderSkipped:false,label:lbl}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'#1F2D45'}}}}})}
+function donutC(id,labels,data,colors){mkC(id,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:colors,borderColor:'#0B0F1A',borderWidth:3,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{color:'#6B7A99',padding:8}}}}})}
+
+let _toastT;
+function toast(msg,type='info'){const el=document.getElementById('toast');el.textContent=msg;el.className=`show ${type}`;clearTimeout(_toastT);_toastT=setTimeout(()=>el.className='',3000)}
+
+// AUTH
+let AUTH={token:null,user:null};
+const getToken=()=>AUTH.token||sessionStorage.getItem('suip_token');
+const getUser=()=>AUTH.user||JSON.parse(sessionStorage.getItem('suip_user')||'null');
+function saveAuth(t,u){AUTH={token:t,user:u};sessionStorage.setItem('suip_token',t);sessionStorage.setItem('suip_user',JSON.stringify(u))}
+function clearAuth(){AUTH={token:null,user:null};sessionStorage.removeItem('suip_token');sessionStorage.removeItem('suip_user')}
+
+const DEMO={admin:{email:'wrightstephen@example.com',password:'admin123'},operator:{email:'ylopez@example.com',password:'operator123'},citizen:{email:'qjacobson@example.org',password:'citizen123'}};
+
+function fillDemo(role,el){document.getElementById('inp-email').value=DEMO[role].email;document.getElementById('inp-pw').value=DEMO[role].password;document.querySelectorAll('.demo-card').forEach(c=>c.classList.remove('active'));el.classList.add('active')}
+
+async function doLogin(){
+  const email=document.getElementById('inp-email').value.trim();
+  const pw=document.getElementById('inp-pw').value;
+  const errEl=document.getElementById('login-error');
+  const btnEl=document.getElementById('btn-login');
+  if(!email||!pw){errEl.textContent='Please enter email and password.';errEl.classList.add('show');return}
+  btnEl.disabled=true;btnEl.textContent='Signing in...';errEl.classList.remove('show');
+  try{
+    const r=await fetch(`${API}/auth/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})});
+    const d=await r.json();
+    if(d.success){saveAuth(d.token,d.user);await bootApp(d.user)}
+    else{errEl.textContent=d.error||'Login failed';errEl.classList.add('show')}
+  }catch(e){errEl.textContent='⚠ Cannot connect to Flask API (localhost:5000). Run: python backend/app.py';errEl.classList.add('show')}
+  finally{btnEl.disabled=false;btnEl.textContent='Sign In →'}
+}
+
+function doLogout(){clearAuth();document.getElementById('app').style.display='none';document.getElementById('login-page').classList.remove('hidden');document.getElementById('inp-pw').value='';toast('Signed out','info')}
+
+// BOOT
+async function bootApp(user){
+  document.getElementById('login-page').classList.add('hidden');
+  const app=document.getElementById('app');app.style.display='flex';
+  const rc={admin:P.red,operator:P.yellow,citizen:P.green};
+  const rb={admin:'rgba(239,68,68,.15)',operator:'rgba(245,158,11,.15)',citizen:'rgba(16,185,129,.15)'};
+  const av=document.getElementById('sb-av');
+  av.textContent=user.name.charAt(0).toUpperCase();av.style.background=rb[user.role]||P.dblue;av.style.color=rc[user.role]||P.blue;
+  document.getElementById('sb-nm').textContent=user.name;
+  document.getElementById('sb-role').textContent=(user.role_label||user.role).toUpperCase();
+  document.getElementById('sb-role').className=`user-role role-${user.role}`;
+  document.getElementById('tb-role').textContent=`${user.role_icon||''} ${user.role_label||user.role}`;
+  buildNav(user);
+  await checkAPI();
+  await loadPage('dashboard');
+  toast(`Welcome, ${user.name.split(' ')[0]}! 👋`,'ok');
+}
+
+async function checkAPI(){
+  const dot=document.getElementById('api-dot'),lbl=document.getElementById('api-lbl');
+  try{const r=await fetch(`${API}/status`,{signal:AbortSignal.timeout(3000)});const d=await r.json();if(d.status==='running'){dot.className='st-dot online';lbl.textContent='API Connected'}}
+  catch{dot.className='st-dot offline';lbl.textContent='API Offline';toast('⚠ Flask API offline','err')}
+}
+
+// NAV
+const NAV=[
+  {id:'dashboard', ico:'⬛',lbl:'Dashboard',  sec:'Overview',      roles:['admin','operator','citizen']},
+  {id:'traffic',   ico:'🚗',lbl:'Traffic',     sec:'Analysis',      roles:['admin','operator','citizen']},
+  {id:'air',       ico:'💨',lbl:'Air Quality', sec:null,            roles:['admin','operator','citizen']},
+  {id:'energy',    ico:'⚡',lbl:'Energy',      sec:null,            roles:['admin','operator']},
+  {id:'complaints',ico:'📋',lbl:'Complaints',  sec:null,            roles:['admin','operator','citizen']},
+  {id:'predictions',ico:'🔮',lbl:'Predictions',sec:'Intelligence',  roles:['admin','operator']},
+  {id:'alerts',    ico:'🚨',lbl:'Alerts',      sec:null,            roles:['admin','operator','citizen'],badge:true},
+  {id:'users',     ico:'👥',lbl:'Users',       sec:null,            roles:['admin']},
+];
+let _curPage='dashboard';
+
+function buildNav(user){
+  const pages=user.permissions?.pages||[];
+  let lastSec=null,html='';
+  for(const item of NAV){
+    const ok=pages.includes(item.id);
+    if(item.sec&&item.sec!==lastSec){html+=`<div class="nav-sec">${item.sec}</div>`;lastSec=item.sec}
+    const bh=item.badge&&ok?`<span class="nav-badge nb-crit" id="nb-${item.id}" style="display:none"></span>`:'';
+    const lk=ok?'':'<span class="lock-ico">🔒</span>';
+    html+=`<div class="nav-item${ok?'':' locked'}" id="nav-${item.id}" onclick="navTo('${item.id}')"><span class="nav-ico">${item.ico}</span>${item.lbl}${bh}${lk}</div>`;
+  }
+  document.getElementById('nav-body').innerHTML=html;
+}
+
+const META={
+  dashboard: ['City Dashboard','Real-time urban performance — Full Year 2024'],
+  traffic:   ['🚗 Traffic Analysis','Congestion patterns — 148,937 records, 17 sensors'],
+  air:       ['💨 Air Quality','AQI & PM2.5 — 140,176 records, 16 sensors'],
+  energy:    ['⚡ Energy','Consumption analysis — 148,955 records, 17 sensors'],
+  complaints:['📋 Complaints','5,000 citizen complaints — status, type, location'],
+  predictions:['🔮 24h Predictions','Machine learning forecasts — next 24 hours'],
+  alerts:    ['🚨 Active Alerts','System-generated warnings & critical alerts'],
+  users:     ['👥 User Management','1,000 registered users — 3 roles'],
+};
+
+async function navTo(page){
+  const user=getUser();if(!user)return;
+  const pages=user.permissions?.pages||[];
+  if(!pages.includes(page)){toast('Access denied for your role','err');return}
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`nav-${page}`)?.classList.add('active');
+  document.getElementById(`page-${page}`)?.classList.add('active');
+  const m=META[page]||[page,''];
+  document.getElementById('pg-title').textContent=m[0];
+  document.getElementById('pg-sub').textContent=m[1];
+  _curPage=page;
+  await loadPage(page);
+}
+
+// DATA
+const D={};
+async function api(ep){
+  const t=getToken();
+  const r=await fetch(`${API}/${ep}`,{headers:{'Authorization':`Bearer ${t}`},signal:AbortSignal.timeout(8000)});
+  if(r.status===401){doLogout();throw new Error('Unauthorized')}
+  if(!r.ok)throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+async function loadPage(page){
+  try{
+    const u=getUser();const isOp=['admin','operator'].includes(u?.role);
+    switch(page){
+      case'dashboard':
+        if(!D.db)D.db=await api('dashboard');
+        if(!D.t)D.t=await api('traffic');
+        if(!D.a)D.a=await api('air');
+        if(isOp){if(!D.e)D.e=await api('energy');if(!D.c)D.c=await api('complaints')}
+        rDashboard();break;
+      case'traffic': if(!D.t)D.t=await api('traffic');rTraffic();break;
+      case'air':     if(!D.a)D.a=await api('air');rAir();break;
+      case'energy':  if(!D.e)D.e=await api('energy');rEnergy();break;
+      case'complaints':if(!D.c)D.c=await api('complaints');rComplaints();break;
+      case'predictions':
+        if(!D.pt)D.pt=await api('predict/traffic');
+        if(!D.pa)D.pa=await api('predict/aqi');
+        if(!D.pe)D.pe=await api('predict/energy');
+        rPred();break;
+      case'alerts':
+        if(!D.al)D.al=await api('alerts');
+        rAlerts();updBadge(D.al.alerts||[]);break;
+      case'users':
+        if(!D.us)D.us=await api('users?per_page=50');
+        if(!D.ust)D.ust=await api('users/stats');
+        rUsers();break;
+    }
+  }catch(e){console.error(e);toast(`Error: ${e.message}`,'err')}
+}
+
+async function refreshData(){
+  try{
+    const t=getToken();
+    await fetch(`${API}/refresh`,{method:'POST',headers:{'Authorization':`Bearer ${t}`}});
+    Object.keys(D).forEach(k=>delete D[k]);
+    await loadPage(_curPage);toast('Refreshed ✓','ok');
+  }catch{toast('Refresh failed','err')}
+}
+
+function updBadge(alerts){
+  const el=document.getElementById('nb-alerts');
+  if(!el)return;
+  const n=alerts.length;
+  el.textContent=n;el.style.display=n?'inline-flex':'none';
+  el.className=`nav-badge ${alerts.some(a=>a.level==='CRITICAL')?'nb-crit':'nb-warn'}`;
+}
+
+// RENDER HELPERS
+function kpi(lbl,val,unit,ico,cls,sub,bt,bc){
+  return`<div class="kpi ${cls}"><div class="kpi-top"><span class="kpi-lbl">${lbl}</span><span class="kpi-ico">${ico}</span></div><div class="kpi-val ${cls}">${val}<small style="font-size:12px;font-weight:400"> ${unit}</small></div><div class="kpi-sub">${sub}</div><span class="kpi-badge ${bc}">${bt}</span></div>`;
+}
+
+function zp(z){return`<span class="zp z-${z}">${z}</span>`}
+function lp(l){return`<span class="lp lp-${l}">${l}</span>`}
+
+// ── Dashboard
+function rDashboard(){
+  const db=D.db||{},tk=db.traffic_kpis||{},ak=db.air_kpis||{},ek=db.energy_kpis||{},ck=db.complaints_kpis||{};
+  const u=getUser(),isOp=['admin','operator'].includes(u?.role);
+  if(db.alerts)updBadge(db.alerts);
+  let k=[
+    kpi('Traffic Congestion',tk.avg_congestion?.toFixed(1)||'—','/100','🚗','orange',`${(tk.total_records||0).toLocaleString()} records`,'⚠ WARNING','bk-warn'),
+    kpi('Air Quality (AQI)',ak.avg_aqi?.toFixed(1)||'—','AQI','💨','yellow',`PM2.5: ${ak.avg_pm25?.toFixed(1)||'—'} µg/m³`,'⚠ WARNING','bk-warn'),
+  ];
+  if(isOp){
+    k.push(kpi('Energy Avg',ek.avg_kwh?.toFixed(1)||'—','kWh','⚡','cyan',`Peak: ${ek.peak_percentage||'—'}%`,'✓ NORMAL','bk-ok'));
+    k.push(kpi('Open Complaints',(ck.open||0).toLocaleString(),'','📋','red',`Total: ${(ck.total||0).toLocaleString()}`,'🔴 CRITICAL','bk-crit'));
+  }else{
+    k.push(kpi('Open Complaints',(ck.open||0).toLocaleString(),'','📋','red',`Total reports: ${(ck.total||0).toLocaleString()}`,'🔴 CRITICAL','bk-crit'));
+  }
+  document.getElementById('kpi-db').innerHTML=k.join('');
+  const th=D.t?.hourly_trend||[];
+  if(th.length)lineC('c-db-t',th.map(r=>r.hour+'h'),[{label:'Congestion',data:th.map(r=>r.avg_congestion?.toFixed(1)),borderColor:P.orange,backgroundColor:P.dorange,pointBackgroundColor:th.map(r=>(r.hour>=7&&r.hour<=9)||(r.hour>=16&&r.hour<=19)?P.red:P.orange),pointRadius:th.map(r=>(r.hour>=7&&r.hour<=9)||(r.hour>=16&&r.hour<=19)?5:2)}]);
+  const ah=D.a?.hourly_trend||[];
+  if(ah.length)lineC('c-db-a',ah.map(r=>r.hour+'h'),[{label:'AQI',data:ah.map(r=>r.avg_aqi?.toFixed(1)),borderColor:P.cyan,backgroundColor:P.dcyan}]);
+  if(isOp){
+    const eh=D.e?.hourly_demand||[];
+    if(eh.length)lineC('c-db-e',eh.map(r=>r.hour+'h'),[{label:'kWh',data:eh.map(r=>r.avg_kwh?.toFixed(1)),borderColor:P.teal,backgroundColor:'rgba(13,148,136,.12)'}]);
+    const cd=D.c?.status_distribution||{};
+    if(Object.keys(cd).length)donutC('c-db-c',Object.keys(cd),Object.values(cd),[P.green,P.blue,P.red,P.muted]);
+  }
+}
+
+// ── Traffic
+function rTraffic(){
+  const d=D.t,k=d.kpis;
+  document.getElementById('kpi-traffic').innerHTML=[
+    kpi('Avg Congestion',k.avg_congestion?.toFixed(1),'/100','🚗','orange','All sensors avg','⚠ WARNING','bk-warn'),
+    kpi('Max Congestion',k.max_congestion?.toFixed(0),'/100','📈','red','Peak recorded','Critical','bk-crit'),
+    kpi('Avg Vehicles',k.avg_vehicles?.toFixed(0),'veh/hr','🚙','cyan','Per sensor','Throughput','bk-ok'),
+    kpi('Total Records',k.total_records?.toLocaleString(),'','📊','blue','Jan–Dec 2024','17 sensors','bk-ok'),
+  ].join('');
+  const th=d.hourly_trend||[];
+  lineC('c-t-h',th.map(r=>r.hour+'h'),[{label:'Congestion',data:th.map(r=>r.avg_congestion?.toFixed(2)),borderColor:P.orange,backgroundColor:P.dorange,pointBackgroundColor:th.map(r=>(r.hour>=7&&r.hour<=9)||(r.hour>=16&&r.hour<=19)?P.red:P.orange),pointRadius:th.map(r=>(r.hour>=7&&r.hour<=9)||(r.hour>=16&&r.hour<=19)?6:3)}]);
+  const mt=d.monthly_trend||[],ms=['J','F','M','A','M','J','J','A','S','O','N','D'];
+  barC('c-t-m',ms,mt.map(r=>r.avg_congestion?.toFixed(1)),P.orange);
+  const zt=d.zone_type_avg||{};barC('c-t-z',Object.keys(zt),Object.values(zt),[P.blue,P.orange,P.yellow]);
+  const rc=d.rush_comparison||{};barC('c-t-r',Object.keys(rc),Object.values(rc),[P.green,P.red]);
+  const wz=d.worst_zones||[];
+  document.getElementById('tbl-t').innerHTML=`<tr><th>#</th><th>Location</th><th>Zone</th><th>Avg Cong.</th><th>Status</th></tr>`+wz.map((z,i)=>`<tr><td style="color:var(--muted);font-family:var(--mono)">${i+1}</td><td><strong>${z.name}</strong></td><td>${zp(z.zone_type)}</td><td style="font-family:var(--mono);font-weight:600">${z.congestion_level?.toFixed(1)}</td><td>${lp(z.congestion_level>80?'CRITICAL':z.congestion_level>70?'WARNING':'NORMAL')}</td></tr>`).join('');
+}
+
+// ── Air
+function rAir(){
+  const d=D.a,k=d.kpis;
+  document.getElementById('kpi-air').innerHTML=[
+    kpi('Avg AQI',k.avg_aqi?.toFixed(1),'AQI','💨','yellow','Moderate category','⚠ WARNING','bk-warn'),
+    kpi('Max AQI',k.max_aqi?.toFixed(1),'','☣️','red','Worst recorded','Unhealthy range','bk-warn'),
+    kpi('Avg PM2.5',k.avg_pm25?.toFixed(1),'µg/m³','🔬','cyan',`${k.unique_sensors} sensors`,'>WHO limit','bk-warn'),
+    kpi('Readings',k.total_records?.toLocaleString(),'','📊','blue','Full year 2024','140k records','bk-ok'),
+  ].join('');
+  const cd=d.category_distribution||{};
+  donutC('c-a-cat',Object.keys(cd),Object.values(cd),[P.green,P.yellow,P.orange,P.red]);
+  const ah=d.hourly_trend||[];lineC('c-a-h',ah.map(r=>r.hour+'h'),[{label:'AQI',data:ah.map(r=>r.avg_aqi?.toFixed(1)),borderColor:P.cyan,backgroundColor:P.dcyan}]);
+  const ms=['J','F','M','A','M','J','J','A','S','O','N','D'];
+  barC('c-a-m',ms,(d.monthly_trend||[]).map(r=>r.avg_aqi?.toFixed(1)),P.yellow);
+  const zt=d.zone_type_aqi||{};barC('c-a-z',Object.keys(zt),Object.values(zt),[P.yellow,P.orange,P.cyan]);
+  const sa=d.season_aqi||{};barC('c-a-s',Object.keys(sa),Object.values(sa),[P.blue,P.orange,P.teal,P.cyan]);
+  const wz=d.worst_zones||[];
+  document.getElementById('tbl-a').innerHTML=`<tr><th>#</th><th>Location</th><th>Zone</th><th>Avg AQI</th><th>Category</th></tr>`+wz.map((z,i)=>`<tr><td style="color:var(--muted);font-family:var(--mono)">${i+1}</td><td><strong>${z.name}</strong></td><td>${zp(z.zone_type)}</td><td style="font-family:var(--mono);font-weight:600">${z.aqi?.toFixed(1)}</td><td>${lp(z.aqi>100?'CRITICAL':z.aqi>80?'WARNING':'NORMAL')}</td></tr>`).join('');
+}
+
+// ── Energy
+function rEnergy(){
+  const d=D.e,k=d.kpis;
+  document.getElementById('kpi-energy').innerHTML=[
+    kpi('Avg kWh/hr',k.avg_kwh?.toFixed(1),'kWh','⚡','cyan','Per sensor per hour','✓ NORMAL','bk-ok'),
+    kpi('Peak Hours %',k.peak_percentage+'%','','🌙','orange','18:00–06:00','54.2% peak','bk-warn'),
+    kpi('Max kWh',k.max_kwh?.toFixed(0),'kWh','📈','red','Single-hour max','Peak spike','bk-warn'),
+    kpi('Sensors',k.unique_sensors,'','📡','blue','Energy meters','All active','bk-ok'),
+  ].join('');
+  const eh=d.hourly_demand||[],pk=new Set([0,1,2,3,4,5,6,18,19,20,21,22,23]);
+  lineC('c-e-h',eh.map(r=>r.hour+'h'),[{label:'kWh',data:eh.map(r=>r.avg_kwh?.toFixed(1)),borderColor:P.teal,backgroundColor:'rgba(13,148,136,.12)',pointBackgroundColor:eh.map(r=>pk.has(r.hour)?P.orange:P.teal),pointRadius:eh.map(r=>pk.has(r.hour)?5:2)}]);
+  const ms=['J','F','M','A','M','J','J','A','S','O','N','D'];
+  const me=d.monthly_trend||[];
+  barC('c-e-m',ms,me.map(r=>r.avg_kwh?.toFixed(1)),me.map((_,i)=>[5,6,7].includes(i)?P.orange:P.teal));
+  const zt=d.zone_type_kwh||{};barC('c-e-z',Object.keys(zt),Object.values(zt),[P.blue,P.cyan,P.teal]);
+  const sk=d.season_kwh||{};barC('c-e-s',Object.keys(sk),Object.values(sk),[P.blue,P.orange,P.cyan,P.teal]);
+}
+
+// ── Complaints
+function rComplaints(){
+  const d=D.c,k=d.kpis;
+  document.getElementById('kpi-complaints').innerHTML=[
+    kpi('Total',k.total?.toLocaleString(),'','📋','blue','Full year 2024','5,000 complaints','bk-ok'),
+    kpi('Open',k.open?.toLocaleString(),'','🔴','red','Unresolved — action needed','🔴 CRITICAL','bk-crit'),
+    kpi('Resolved',k.resolved?.toLocaleString(),'','✅','green','Closed',`${k.resolution_rate}% rate`,'bk-warn'),
+    kpi('In Progress',k.in_progress?.toLocaleString(),'','🔄','cyan','Being handled','Active','bk-ok'),
+  ].join('');
+  const sd=d.status_distribution||{};donutC('c-c-s',Object.keys(sd),Object.values(sd),[P.green,P.blue,P.red,P.muted]);
+  const td=d.type_distribution||{};barC('c-c-t',Object.keys(td),Object.values(td),[P.blue,P.cyan,P.teal]);
+  const tl=d.top_locations||[];
+  document.getElementById('tbl-c').innerHTML=`<tr><th>#</th><th>Location</th><th>Zone</th><th>Count</th></tr>`+tl.map((l,i)=>`<tr><td style="color:var(--muted);font-family:var(--mono)">${i+1}</td><td><strong>${l.name}</strong></td><td>${zp(l.zone_type)}</td><td style="font-family:var(--mono);font-weight:600">${l.count}</td></tr>`).join('');
+}
+
+// ── Predictions
+function rPred(){
+  const tf=D.pt?.forecasts||[];
+  lineC('c-p-t',tf.map(r=>r.hour+'h'),[{label:'Predicted Congestion',data:tf.map(r=>r.predicted_congestion?.toFixed(1)),borderColor:P.orange,backgroundColor:P.dorange,pointBackgroundColor:tf.map(r=>r.level==='CRITICAL'?P.red:r.level==='WARNING'?P.yellow:P.green),pointRadius:tf.map(r=>r.level!=='NORMAL'?6:3)}]);
+  const ap=D.pa?.projections||[];lineC('c-p-a',ap.map(r=>'H+'+r.hour_ahead),[{label:'AQI',data:ap.map(r=>r.projected_aqi?.toFixed(2)),borderColor:P.yellow,backgroundColor:P.dyellow}]);
+  const ep=D.pe?.forecasts||[];lineC('c-p-e',ep.map(r=>r.hour+'h'),[{label:'kWh',data:ep.map(r=>r.predicted_kwh?.toFixed(1)),borderColor:P.teal,backgroundColor:'rgba(13,148,136,.12)'}]);
+  document.getElementById('tbl-p').innerHTML=`<tr><th>Hour</th><th>Predicted</th><th>Level</th><th>Action</th></tr>`+tf.map(r=>`<tr><td style="font-family:var(--mono);font-weight:600">${String(r.hour).padStart(2,'0')}:00</td><td style="font-family:var(--mono)">${r.predicted_congestion?.toFixed(1)}/100<div style="height:3px;background:var(--faint);border-radius:2px;margin-top:3px;width:70px;overflow:hidden"><div style="height:3px;background:${r.level==='CRITICAL'?P.red:r.level==='WARNING'?P.yellow:P.green};width:${r.predicted_congestion}%"></div></div></td><td>${lp(r.level)}</td><td style="color:var(--muted);font-size:10px">${r.level==='CRITICAL'?'Activate mgmt':r.level==='WARNING'?'Monitor closely':'Routine'}</td></tr>`).join('');
+}
+
+// ── Alerts
+function rAlerts(){
+  const alerts=D.al?.alerts||[];
+  const ico={Traffic:'🚗','Air Quality':'💨',Energy:'⚡',Complaints:'📋'};
+  document.getElementById('al-list').innerHTML=alerts.length
+    ?alerts.map(a=>`<div class="al-item ${a.level}"><div class="al-ico ${a.level}">${ico[a.domain]||'⚠️'}</div><div class="al-body"><div class="al-row"><span class="al-lvl ${a.level}">${a.level}</span><span class="al-domain">${a.domain}</span></div><div class="al-metric">${a.metric} — Threshold: ${a.threshold}</div><div class="al-rec">📌 ${a.recommendation}</div></div><div class="al-num"><div class="al-val ${a.level}">${typeof a.current_value==='number'?a.current_value.toLocaleString():a.current_value}</div><div class="al-thr">threshold: ${a.threshold}</div></div></div>`).join('')
+    :'<div style="text-align:center;padding:50px;color:var(--muted)">✅ No active alerts</div>';
+}
+
+// ── Users
+function rUsers(){
+  const st=D.ust||{};
+  document.getElementById('kpi-users').innerHTML=[
+    kpi('Total Users','1,000','','👥','blue','Registered platform users','All roles','bk-ok'),
+    kpi('Admins',st.admin||54,'','🔴','red','Full access','Admin role','bk-ok'),
+    kpi('Operators',st.operator||46,'','🟡','yellow','Operations access','Operator role','bk-ok'),
+    kpi('Citizens',st.citizen||900,'','🟢','green','Public access','Citizen role','bk-ok'),
+    kpi('Password Hash','SHA-256','','🔐','cyan','Stored securely','No plaintext','bk-ok'),
+    kpi('Roles','3','','🔑','teal','Admin/Operator/Citizen','Role-based access','bk-ok'),
+  ].join('');
+  const us=D.us?.users||[];
+  document.getElementById('tbl-u').innerHTML=`<tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th></tr>`+us.map(u=>`<tr><td style="font-family:var(--mono);color:var(--muted)">${u.user_id}</td><td><strong>${u.name}</strong></td><td style="color:var(--muted);font-size:10px">${u.email}</td><td>${lp(u.role==='admin'?'CRITICAL':u.role==='operator'?'WARNING':'NORMAL').replace(u.role==='admin'?'CRITICAL':u.role==='operator'?'WARNING':'NORMAL',u.role)}</td></tr>`).join('');
+}
+
+// INIT
+window.addEventListener('load',async()=>{
+  const t=getToken(),u=getUser();
+  if(t&&u){
+    try{
+      const r=await fetch(`${API}/auth/verify`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t})});
+      const d=await r.json();
+      if(d.valid){AUTH.token=t;AUTH.user=u;await bootApp(u);return}
+    }catch{}
+    clearAuth();
+  }
+});
+</script>
+</body>
+</html>
