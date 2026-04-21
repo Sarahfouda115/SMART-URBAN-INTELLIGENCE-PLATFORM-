@@ -1,0 +1,17 @@
+SUIP/
+│── README.md
+│── docs/
+│     └── SUIP-Full-Documentation.pdf
+│── data/
+│     ├── traffic.csv
+│     ├── air_quality.csv
+│     ├── energy.csv
+│── src/
+│     ├── data_loader.py
+│     ├── analyzer.py
+│     ├── predictor.py
+│── dashboard/
+│── diagrams/
+│     ├── usecase.png
+│     ├── sequence.png
+│     ├── activity.png
