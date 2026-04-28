@@ -3,10 +3,10 @@ import pandas as pd
 from data_loader import load_traffic, load_air_quality, load_time
 
 def _linear_regression(x, y):
-    n  = len(x)
-    m  = (n * np.dot(x, y) - x.sum() * y.sum()) / (n * np.dot(x, x) - x.sum()**2)
-    b  = (y.sum() - m * x.sum()) / n
-    return float(m), float(b)
+    n = len(x)
+    m = (n * np.dot(x, y) - x.sum() * y.sum()) / (n * np.dot(x, x) - x.sum()**2)
+    b = (y.sum() - m * x.sum()) / n
+    return m, b
 
 def predict_traffic(hours_ahead=7):
     df     = load_traffic()
@@ -19,7 +19,7 @@ def predict_traffic(hours_ahead=7):
     m, b = _linear_regression(x, y)
 
     current_hour = pd.Timestamp.now().hour
-    future_hours = [int((current_hour + i) % 24) for i in range(hours_ahead)]
+    future_hours = [(current_hour + i) % 24 for i in range(hours_ahead)]
     predictions  = [round(float(m * h + b), 1) for h in future_hours]
     return {"hours": future_hours, "predictions": predictions}
 
@@ -34,6 +34,6 @@ def predict_aqi(hours_ahead=7):
     m, b = _linear_regression(x, y)
 
     current_hour = pd.Timestamp.now().hour
-    future_hours = [int((current_hour + i) % 24) for i in range(hours_ahead)]
+    future_hours = [(current_hour + i) % 24 for i in range(hours_ahead)]
     predictions  = [round(float(m * h + b), 1) for h in future_hours]
     return {"hours": future_hours, "predictions": predictions}

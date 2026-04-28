@@ -1,0 +1,2 @@
+complaint_id,user_id,location_id,complaint_type_id,type,description,current_status,timestamp
+5001,1,6,3,Suggestion,ان السيستم يكون مدعوم علي الهاتف ,open,2026-04-28 12:27:54

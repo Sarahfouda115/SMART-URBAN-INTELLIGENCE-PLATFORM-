@@ -12,14 +12,14 @@ def get_alerts():
                 "type":    "danger",
                 "module":  "Traffic",
                 "title":   f"HIGH CONGESTION — {zone.upper()}",
-                "message": f"Congestion at {val}%",
+                "message": f"Congestion at {val}%"
             })
         elif val > 65:
             alerts.append({
                 "type":    "warning",
                 "module":  "Traffic",
                 "title":   f"MODERATE CONGESTION — {zone.upper()}",
-                "message": f"Congestion at {val}%",
+                "message": f"Congestion at {val}%"
             })
 
     # AQI alerts
@@ -29,14 +29,14 @@ def get_alerts():
             "type":    "danger",
             "module":  "Air Quality",
             "title":   "UNHEALTHY AQI",
-            "message": f"AQI at {aqi['avg_aqi']}",
+            "message": f"AQI at {aqi['avg_aqi']}"
         })
     elif aqi["avg_aqi"] > 75:
         alerts.append({
             "type":    "warning",
             "module":  "Air Quality",
             "title":   "MODERATE AQI",
-            "message": f"AQI at {aqi['avg_aqi']}",
+            "message": f"AQI at {aqi['avg_aqi']}"
         })
 
     return alerts

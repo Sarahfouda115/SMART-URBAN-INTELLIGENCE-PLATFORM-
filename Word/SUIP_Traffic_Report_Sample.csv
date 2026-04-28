@@ -1,0 +1,21 @@
+﻿SUIP — Smart Urban Intelligence Platform
+Report: Traffic | Generated: 2026-04-24 06:30
+
+=== KEY PERFORMANCE INDICATORS ===
+Metric,Value
+Avg Congestion,71.01
+Max Congestion,100.0
+Avg Vehicles,75.13
+Total Records,148937
+Unique Sensors,17
+
+=== ACTIVE ALERTS ===
+Level,Domain,Metric,Current Value,Threshold,Recommendation
+WARNING,Traffic,Avg Congestion,71.01,70,Activate traffic management resources.
+
+=== TOP CONGESTED ZONES ===
+#,Location,Zone,Congestion,Status
+1,Location_30,commercial,84.2,CRITICAL
+2,Location_6,commercial,81.5,CRITICAL
+3,Location_42,industrial,79.8,WARNING
+

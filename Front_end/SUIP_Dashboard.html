@@ -151,6 +151,9 @@ table.dt tr:last-child td{border-bottom:none}
 #toast.ok{border-color:var(--green);color:var(--green)}#toast.err{border-color:var(--red);color:var(--red)}#toast.info{border-color:var(--blue);color:var(--blue)}
 
 @media(max-width:1200px){.kpi-grid{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr}}
+.st-sel{background:var(--surface2);border:1px solid var(--border2);color:var(--text);border-radius:6px;padding:3px 7px;font-size:10px;font-family:var(--mono);cursor:pointer;outline:none;transition:border-color .15s}
+.st-sel:focus{border-color:var(--purple)}
+.st-open{color:var(--red)}.st-in_progress{color:var(--yellow)}.st-resolved{color:var(--green)}.st-rejected{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -203,6 +206,11 @@ table.dt tr:last-child td{border-bottom:none}
       <div class="tb-left"><h1 id="pg-title">Dashboard</h1><p id="pg-sub"></p></div>
       <div class="tb-right">
         <span id="tb-role" style="font-size:10px;font-family:var(--mono);color:var(--muted)"></span>
+        
+        <button class="btn" style="background:var(--blue);color:white" onclick="downloadReport(_curPage)">
+          📥 تحميل تقرير PDF
+        </button>
+        
         <button class="btn btn-ghost" onclick="refreshData()">↺ Refresh</button>
       </div>
     </header>
@@ -255,12 +263,98 @@ table.dt tr:last-child td{border-bottom:none}
     </div>
 
     <div class="page" id="page-complaints">
+      <div id="citizen-input-zone" style="display:none; margin-bottom: 25px;">
+        <div class="card" style="border-left: 4px solid var(--blue);">
+          <div class="card-hd">
+            <div class="card-title">📢 شاركنا برأيك أو أبلغ عن مشكلة</div>
+            <div class="card-sub">صوتك مسموع ويساعدنا في تطوير المدينة الذكية</div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+            <div class="form-group">
+              <label class="form-label">نوع المشاركة</label>
+              <select class="form-input" id="cit-type">
+                <option value="Inquiry">سؤال/استفسار</option>
+                <option value="Complaint">شكوى فنية</option>
+                <option value="Suggestion">اقتراح تطويري</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">المنطقة</label>
+              <select class="form-input" id="cit-loc">
+                <option value="6">Location_6 (Residential)</option>
+                <option value="30">Location_30 (Commercial)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-top:15px;">
+            <label class="form-label">التفاصيل</label>
+            <textarea class="form-input" id="cit-desc" rows="3" placeholder="اكتب رسالتك هنا..."></textarea>
+          </div>
+          <button class="btn" style="background:var(--blue); color:white; width: 100%; font-weight:600;" onclick="submitCitizenFeedback()">إرسال الآن</button>
+        </div>
+      </div>
+
       <div class="kpi-grid" id="kpi-complaints"></div>
       <div class="g2">
         <div class="card"><div class="card-hd"><div class="card-title">Status Distribution</div></div><div class="cw"><canvas id="c-c-s"></canvas></div></div>
         <div class="card"><div class="card-hd"><div class="card-title">Complaint Types</div></div><div class="cw"><canvas id="c-c-t"></canvas></div></div>
       </div>
-      <div class="card"><div class="card-hd"><div class="card-title">Top 10 Affected Locations</div></div><div class="tbl-wrap"><table class="dt" id="tbl-c"></table></div></div>
+      <div class="card">
+        <div class="card-hd"><div class="card-title">Top 10 Affected Locations & Citizen Details</div></div>
+        <div class="tbl-wrap"><table class="dt" id="tbl-c"></table></div>
+      </div>
+
+      <!-- ── لوحة إدارة الشكاوى (أدمن / أوبريتور فقط) ── -->
+      <div id="admin-complaints-zone" style="display:none; margin-top:18px;">
+        <div class="card" style="border-left:4px solid var(--purple);">
+          <div class="card-hd" style="display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <div class="card-title">🔐 Complaints Management — Admin Panel</div>
+              <div class="card-sub">View, filter, and update the status of all citizen complaints</div>
+            </div>
+            <button class="btn" style="background:var(--purple);color:white;font-size:11px;"
+                    onclick="loadAdminComplaints()">↺ Refresh Table</button>
+          </div>
+
+          <!-- فلاتر -->
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;margin:14px 0 10px;">
+            <div>
+              <label class="form-label">Filter by Status</label>
+              <select class="form-input" id="adm-filter-status" style="font-size:12px;">
+                <option value="">All Statuses</option>
+                <option value="open">Open</option>
+                <option value="in_progress">In Progress</option>
+                <option value="resolved">Resolved</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Filter by Location ID</label>
+              <input class="form-input" id="adm-filter-loc" type="number" placeholder="e.g. 6"
+                     style="font-size:12px;">
+            </div>
+            <div>
+              <label class="form-label">Max Rows</label>
+              <select class="form-input" id="adm-filter-limit" style="font-size:12px;">
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="200" selected>200</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button class="btn" style="background:var(--blue);color:white;width:100%;"
+                      onclick="loadAdminComplaints()">Apply</button>
+            </div>
+          </div>
+
+          <!-- جدول الشكاوى -->
+          <div class="tbl-wrap" id="adm-complaints-wrap">
+            <div style="text-align:center;padding:30px;color:var(--muted);font-size:12px;">
+              Click "Refresh Table" or "Apply" to load complaints.
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="page" id="page-predictions">
@@ -329,6 +423,35 @@ async function doLogin(){
 }
 
 function doLogout(){clearAuth();document.getElementById('app').style.display='none';document.getElementById('login-page').classList.remove('hidden');document.getElementById('inp-pw').value='';toast('Signed out','info')}
+
+// وظيفة إرسال بيانات المواطن للسيرفر
+async function submitCitizenFeedback() {
+    const type = document.getElementById('cit-type').value;
+    const loc = document.getElementById('cit-loc').value;
+    const desc = document.getElementById('cit-desc').value;
+
+    if(!desc) { toast('يرجى كتابة نص الرسالة', 'err'); return; }
+
+    try {
+        const response = await fetch(`${API}/citizen/submit`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${getToken()}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ location_id: loc, type: type, description: desc })
+        });
+        
+        const result = await response.json();
+        if(result.status === 'success') {
+            toast('✅ تم إرسال رسالتك بنجاح للأدمن', 'ok');
+            document.getElementById('cit-desc').value = '';
+            refreshData(); 
+        }
+    } catch(e) {
+        toast('حدث خطأ أثناء الإرسال', 'err');
+    }
+}
 
 // BOOT
 async function bootApp(user){
@@ -558,6 +681,12 @@ function rEnergy(){
 
 // ── Complaints
 function rComplaints(){
+  const u = getUser();
+  const citizenZone = document.getElementById('citizen-input-zone');
+  const adminZone   = document.getElementById('admin-complaints-zone');
+  if(citizenZone) citizenZone.style.display = (u.role === 'citizen') ? 'block' : 'none';
+  if(adminZone)   adminZone.style.display   = ['admin','operator'].includes(u.role) ? 'block' : 'none';
+
   const d=D.c,k=d.kpis;
   document.getElementById('kpi-complaints').innerHTML=[
     kpi('Total',k.total?.toLocaleString(),'','📋','blue','Full year 2024','5,000 complaints','bk-ok'),
@@ -565,10 +694,119 @@ function rComplaints(){
     kpi('Resolved',k.resolved?.toLocaleString(),'','✅','green','Closed',`${k.resolution_rate}% rate`,'bk-warn'),
     kpi('In Progress',k.in_progress?.toLocaleString(),'','🔄','cyan','Being handled','Active','bk-ok'),
   ].join('');
+  
   const sd=d.status_distribution||{};donutC('c-c-s',Object.keys(sd),Object.values(sd),[P.green,P.blue,P.red,P.muted]);
   const td=d.type_distribution||{};barC('c-c-t',Object.keys(td),Object.values(td),[P.blue,P.cyan,P.teal]);
+  
   const tl=d.top_locations||[];
-  document.getElementById('tbl-c').innerHTML=`<tr><th>#</th><th>Location</th><th>Zone</th><th>Count</th></tr>`+tl.map((l,i)=>`<tr><td style="color:var(--muted);font-family:var(--mono)">${i+1}</td><td><strong>${l.name}</strong></td><td>${zp(l.zone_type)}</td><td style="font-family:var(--mono);font-weight:600">${l.count}</td></tr>`).join('');
+  const isOp = ['admin','operator'].includes(u.role);
+  
+  let tableHeader = `<tr><th>#</th><th>Location</th><th>Zone</th><th>Count</th>${isOp ? '<th>Last Detail</th>' : ''}</tr>`;
+  
+  document.getElementById('tbl-c').innerHTML = tableHeader + tl.map((l,i)=>`
+    <tr>
+      <td style="color:var(--muted);font-family:var(--mono)">${i+1}</td>
+      <td><strong>${l.name}</strong></td>
+      <td>${zp(l.zone_type)}</td>
+      <td style="font-family:var(--mono);font-weight:600">${l.count}</td>
+      ${isOp ? `<td style="font-size:10px; color:var(--muted); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${l.description || 'Simulated Data'}</td>` : ''}
+    </tr>`).join('');
+}
+
+// ── Admin complaints management
+async function loadAdminComplaints() {
+  const wrap    = document.getElementById('adm-complaints-wrap');
+  const status  = document.getElementById('adm-filter-status').value;
+  const locId   = document.getElementById('adm-filter-loc').value;
+  const limit   = document.getElementById('adm-filter-limit').value;
+
+  wrap.innerHTML = '<div style="text-align:center;padding:30px;color:var(--muted);font-size:12px;">⏳ Loading...</div>';
+
+  try {
+    let url = `${API}/complaints/all?limit=${limit}`;
+    if(status) url += `&status=${status}`;
+    if(locId)  url += `&location_id=${locId}`;
+
+    const data = await api(url.replace(`${API}/`,''));
+    const rows = data.complaints || [];
+
+    if(!rows.length){
+      wrap.innerHTML='<div style="text-align:center;padding:30px;color:var(--muted);font-size:12px;">No complaints match the selected filters.</div>';
+      return;
+    }
+
+    const statusColor = {open:'red',in_progress:'yellow',resolved:'green',rejected:'muted'};
+
+    wrap.innerHTML = `
+      <table class="dt">
+        <tr>
+          <th>ID</th><th>User</th><th>Location</th><th>Type</th>
+          <th>Description</th><th>Status</th><th>Timestamp</th><th>Action</th>
+        </tr>
+        ${rows.map(r=>`
+        <tr id="row-${r.complaint_id}">
+          <td style="font-family:var(--mono);color:var(--muted)">${r.complaint_id}</td>
+          <td>${r.user_id}</td>
+          <td>${r.location_id}</td>
+          <td style="font-size:10px">${r.type||'—'}</td>
+          <td style="font-size:10px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+              title="${(r.description||'').replace(/"/g,'&quot;')}">${r.description||'—'}</td>
+          <td>
+            <span class="st-${r.current_status}" style="font-size:10px;font-weight:700;font-family:var(--mono)">
+              ${r.current_status}
+            </span>
+          </td>
+          <td style="font-size:10px;color:var(--muted)">${(r.timestamp||'').slice(0,16)}</td>
+          <td>
+            <select class="st-sel" onchange="updateStatus(${r.complaint_id},this.value,this)">
+              <option value="">— change —</option>
+              <option value="open">open</option>
+              <option value="in_progress">in_progress</option>
+              <option value="resolved">resolved</option>
+              <option value="rejected">rejected</option>
+            </select>
+          </td>
+        </tr>`).join('')}
+      </table>
+      <div style="text-align:right;font-size:10px;color:var(--muted);margin-top:8px;">
+        Showing ${rows.length} complaint(s)
+      </div>`;
+  } catch(e) {
+    wrap.innerHTML = `<div style="text-align:center;padding:30px;color:var(--red);font-size:12px;">Error: ${e.message}</div>`;
+  }
+}
+
+async function updateStatus(complaintId, newStatus, selectEl) {
+  if(!newStatus) return;
+  try {
+    const r = await fetch(`${API}/complaints/${complaintId}/status`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${getToken()}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ status: newStatus }),
+    });
+    const d = await r.json();
+    if(d.status === 'success') {
+      toast(`✅ Complaint #${complaintId} → ${newStatus}`, 'ok');
+      // تحديث اللون في الصف مباشرة
+      const row = document.getElementById(`row-${complaintId}`);
+      if(row) {
+        const span = row.querySelector('span[class^="st-"]');
+        if(span){ span.className = `st-${newStatus}`; span.textContent = newStatus; }
+      }
+      selectEl.value = '';
+      // إعادة تحميل KPIs
+      delete D.c;
+    } else {
+      toast(`⚠️ ${d.error||'Update failed'}`, 'err');
+      selectEl.value = '';
+    }
+  } catch(e) {
+    toast('Error updating status', 'err');
+    selectEl.value = '';
+  }
 }
 
 // ── Predictions
@@ -602,6 +840,38 @@ function rUsers(){
   ].join('');
   const us=D.us?.users||[];
   document.getElementById('tbl-u').innerHTML=`<tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th></tr>`+us.map(u=>`<tr><td style="font-family:var(--mono);color:var(--muted)">${u.user_id}</td><td><strong>${u.name}</strong></td><td style="color:var(--muted);font-size:10px">${u.email}</td><td>${lp(u.role==='admin'?'CRITICAL':u.role==='operator'?'WARNING':'NORMAL').replace(u.role==='admin'?'CRITICAL':u.role==='operator'?'WARNING':'NORMAL',u.role)}</td></tr>`).join('');
+}
+
+// ── Reports (التقارير)
+function downloadReport(type) {
+  const token = getToken(); 
+  if (!token) {
+      toast('يجب تسجيل الدخول أولاً', 'err');
+      return;
+  }
+  toast('جاري تجهيز التقرير للتحميل...', 'info');
+  fetch(`${API}/reports/download/${type}`, {
+      headers: { 'Authorization': 'Bearer ' + token }
+  })
+  .then(response => {
+      if (!response.ok) throw new Error("Failed to download");
+      return response.blob();
+  })
+  .then(blob => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = `SUIP_${type}_Report.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      toast('✅ تم تحميل التقرير بنجاح', 'ok');
+  })
+  .catch(error => {
+      console.error('Error downloading report:', error);
+      toast('⚠️ حدث خطأ أو هذا التقرير غير مدعوم بعد', 'err');
+  });
 }
 
 // INIT

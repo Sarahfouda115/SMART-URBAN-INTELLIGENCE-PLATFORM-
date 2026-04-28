@@ -1,14 +1,8 @@
 import pandas as pd
 import os
 
-# المسار بتاع الـ data folder
-# __file__ = backend/modules/data_loader.py
-# أول .. = backend/
-# تاني .. = project root
-# data = project_root/data/
-DATA_PATH = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), '..', '..', 'data')
-)
+
+DATA_PATH = os.path.join(os.path.dirname(__file__), '..', 'data')
 
 def load_traffic():
     return pd.read_csv(os.path.join(DATA_PATH, 'traffic.csv'))
